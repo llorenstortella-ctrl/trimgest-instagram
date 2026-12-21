@@ -9,3 +9,7 @@ Cada semana se añaden aquí las publicaciones programadas, para no repetir tema
 | 2026-12-22 19:30 | Carrusel 4 imágenes (hechas por Llorenç con Gemini): portada, la IA extrae los datos, control por trimestre, empieza gratis | posts/2026-12-22-carrusel/ |
 | 2026-12-17 21:00 | Truco: 3 hábitos (factura con NIF, guardarla el mismo día, todo en un sitio) | posts/2026-12-17-tres-habitos.png |
 | 2026-12-20 21:15 | Carrusel 4: 'Lo que nadie ve de una reforma' (de día obra, de noche papeleo, por eso hice TrimGest) | posts/2026-12-20-lo-que-no-se-ve/ |
+| 2026-12-21 19:30 | Carrusel 4: modelos de enero (111/115 hasta 20 ene; 303, 390, 130, 190/180 hasta 1 feb, según calendario AEAT 2027) | posts/2026-12-21-modelos-enero/ |
+| 2026-12-23 19:30 | Carrusel 5: así funciona la conciliación bancaria (extracto CSV, cruce automático, pendientes y pagos parciales; plan Estándar) | posts/2026-12-23-conciliacion-bancaria/ |
+| 2026-12-24 13:30 | Carrusel 4: Nochebuena de Llorenç ("Hoy la obra para", lo que le pido al 2027) | posts/2026-12-24-nochebuena/ |
+| 2026-12-25 19:30 | Carrusel 5: ordena tus facturas para 2027 (carpeta por trimestre, emitidas/recibidas, nombre de archivo con fecha) | posts/2026-12-25-ordenar-facturas/ |
