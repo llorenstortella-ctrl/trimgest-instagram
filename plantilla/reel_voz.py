@@ -20,7 +20,7 @@ LINEAS = [
 def _subs():
     out = []
     for k, trozos in enumerate(LINEAS):
-        d = float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f'/home/claude/voces/lineas/davefx_{k+1}.wav']))
+        d = float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f'/home/claude/voces/lineas/sharvard_{k+1}.wav']))
         tot = sum(len(x) for x in trozos); t0 = STARTS[k]
         for x in trozos:
             t1 = t0 + d * len(x) / tot; out.append([round(t0,2), round(t1+0.15,2), x]); t0 = t1
@@ -36,7 +36,7 @@ body{width:1080px;height:1920px;background:#0f0f13;color:#f0ede8;font-family:'In
 .brand{position:absolute;top:150px;left:90px;display:flex;align-items:center;gap:18px;font-size:40px;font-weight:600}
 .brand b{color:#e8c87a;font-weight:600}
 .url{position:absolute;bottom:230px;right:90px;color:#e8c87a;font-weight:600;font-size:32px}
-.sc{position:absolute;left:90px;right:90px;top:0;bottom:330px;display:flex;flex-direction:column;justify-content:center;opacity:0}
+.sc{position:absolute;left:90px;right:90px;top:0;bottom:200px;display:flex;flex-direction:column;justify-content:center;opacity:0}
 .eyebrow{font-size:30px;letter-spacing:6px;color:#e8c87a;font-weight:600;text-transform:uppercase}
 h1{font-size:118px;line-height:1.03;font-weight:700;letter-spacing:-3.5px;margin-top:30px}
 h1 span{color:#e8c87a} h1 .w{color:#f0ede8} h1 .w span{color:#e8c87a}
@@ -122,7 +122,7 @@ window.set=function(t){
   scene($('#s4'),t,16.4,DUR+1);
   pop($('#b4'),t,17.6);
   let txt=''; for(const [a,b,x] of SUBS){ if(t>=a&&t<b) txt=x; }
-  const el=$('#sub'); el.textContent=txt; el.style.opacity=txt?1:0;
+  const el=$('#sub'); el.textContent=txt; el.style.opacity=0;
 };
 const SUBS=__SUBS__;
 const DUR=__DUR__;
