@@ -13,3 +13,4 @@ Cada semana se añaden aquí las publicaciones programadas, para no repetir tema
 | 2026-12-23 19:30 | Carrusel 5: así funciona la conciliación bancaria (extracto CSV, cruce automático, pendientes y pagos parciales; plan Estándar) | posts/2026-12-23-conciliacion-bancaria/ |
 | 2026-12-24 13:30 | Carrusel 4: Nochebuena de Llorenç ("Hoy la obra para", lo que le pido al 2027) | posts/2026-12-24-nochebuena/ |
 | 2026-12-25 19:30 | Carrusel 5: ordena tus facturas para 2027 (carpeta por trimestre, emitidas/recibidas, nombre de archivo con fecha) | posts/2026-12-25-ordenar-facturas/ |
+| 2026-12-26 13:30 | REEL animado 16 s, sin voz ni música: "¿Aún tecleas las facturas a mano?" (PDF → la IA saca los datos → PDF y Excel del trimestre) | posts/reels/prueba-factura-pdf.mp4 |
