@@ -15,3 +15,4 @@ Cada semana se añaden aquí las publicaciones programadas, para no repetir tema
 | 2026-12-25 19:30 | Carrusel 5: ordena tus facturas para 2027 (carpeta por trimestre, emitidas/recibidas, nombre de archivo con fecha) | posts/2026-12-25-ordenar-facturas/ |
 | 2026-12-26 13:30 | REEL animado 16 s, sin voz ni música: "¿Aún tecleas las facturas a mano?" (PDF → la IA saca los datos → PDF y Excel del trimestre) | posts/reels/prueba-factura-pdf.mp4 |
 | 2026-12-22 13:52 | REEL animado 58 s con música y efectos: corto "Toni y las facturas" (albañil, furgoneta llena de facturas, 31 de diciembre, TrimGest, bocadillo de octubre) | posts/2026-12-22-toni-y-las-facturas/reel.mp4 |
+| 2026-12-23 07:41 | REEL serio 39 s con música: "Así funciona TrimGest" en 6 pasos, con las pantallas de la aplicación y datos de ejemplo (PDF → IA → revisar → trimestre → enlace → gestoría) | posts/2026-12-23-asi-funciona-trimgest/reel.mp4 |
