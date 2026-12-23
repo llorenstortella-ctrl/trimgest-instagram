@@ -11,9 +11,10 @@ Cada semana se añaden aquí las publicaciones programadas, para no repetir tema
 | 2026-12-20 21:15 | Carrusel 4: 'Lo que nadie ve de una reforma' (de día obra, de noche papeleo, por eso hice TrimGest) | posts/2026-12-20-lo-que-no-se-ve/ |
 | 2026-12-21 19:30 | Carrusel 4: modelos de enero (111/115 hasta 20 ene; 303, 390, 130, 190/180 hasta 1 feb, según calendario AEAT 2027) | posts/2026-12-21-modelos-enero/ |
 | 2026-12-23 19:30 | Carrusel 5: así funciona la conciliación bancaria (extracto CSV, cruce automático, pendientes y pagos parciales; plan Estándar) | posts/2026-12-23-conciliacion-bancaria/ |
-| 2026-12-24 13:30 | Carrusel 4: Nochebuena de Llorenç ("Hoy la obra para", lo que le pido al 2027) | posts/2026-12-24-nochebuena/ |
+| (borrador) | Carrusel 4: Nochebuena de Llorenç ("Hoy la obra para", lo que le pido al 2027). Sustituido por el corto de Navidad; queda en borrador en Metricool | posts/2026-12-24-nochebuena/ |
 | 2026-12-25 19:30 | Carrusel 5: ordena tus facturas para 2027 (carpeta por trimestre, emitidas/recibidas, nombre de archivo con fecha) | posts/2026-12-25-ordenar-facturas/ |
 | 2026-12-26 13:30 | REEL animado 16 s, sin voz ni música: "¿Aún tecleas las facturas a mano?" (PDF → la IA saca los datos → PDF y Excel del trimestre) | posts/reels/prueba-factura-pdf.mp4 |
 | 2026-12-22 13:52 | REEL animado 58 s con música y efectos: corto "Toni y las facturas" (albañil, furgoneta llena de facturas, 31 de diciembre, TrimGest, bocadillo de octubre) | posts/2026-12-22-toni-y-las-facturas/reel.mp4 |
 | 2026-12-23 07:41 | REEL serio 39 s con música: "Así funciona TrimGest" en 6 pasos, con las pantallas de la aplicación y datos de ejemplo (PDF → IA → revisar → trimestre → enlace → gestoría) | posts/2026-12-23-asi-funciona-trimgest/reel.mp4 |
 | 2026-12-23 16:00 | REEL animado 23 s con música y efectos (sin voz): herramienta "importar facturas por email" (factura perdida en el correo → reenvíala → la IA lee → se guarda en su trimestre → email de resumen) | posts/reels/prueba-email-sonido.mp4 |
+| 2026-12-24 13:30 | REEL corto de Navidad 26 s con música (Jingle Bells, arreglo propio): "El papeleo, envuelto para regalo" (facturas a la carpeta, regalo, árbol con los cuadrados del logo, Feliz Navidad, empieza el año gratis) | posts/reels/navidad-2026.mp4 |
