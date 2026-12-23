@@ -47,7 +47,7 @@ $$('.sc').forEach(sc=>{ const a=parseFloat(sc.dataset.a); let k=0;
           const s=document.createElement('span'); s.className='w'; s.textContent=p; s.dataset.in=(a+0.25+k*0.17).toFixed(2); s.dataset.fx='word'; s.dataset.sfx='none'; k++; frag.appendChild(s);});
         c.replaceWith(frag);
       } else walk(c); }); }; walk(h); }); });
-function fx(el,t){ const a=parseFloat(el.dataset.in), f=el.dataset.fx||'pop'; const p=ease((t-a)/0.4), b=back((t-a)/0.45);
+function fx(el,t){ const a=parseFloat(el.dataset.in), f=el.dataset.fx||'pop'; if(f==='none') return; const p=ease((t-a)/0.4), b=back((t-a)/0.45);
   if(!('base' in el.dataset)) el.dataset.base = el.style.transform || ''; const base = el.dataset.base; let tr='';
   if(f==='word'){ tr=`translateY(${(1-p)*50}px)`; el.style.opacity=p; }
   else if(f==='left'){ tr=`translateX(${(1-p)*-160}px)`; el.style.opacity=p; }
@@ -101,6 +101,12 @@ def _sfx(kind):
         body = np.sin(2 * np.pi * np.cumsum(f) / SR) * _env(n, 0.002, 0.12)
         noise = np.random.default_rng(1).standard_normal(n) * _env(n, 0.001, 0.02) * 0.3
         return 0.7 * body + noise
+    if kind == 'sparkle':
+        out = np.zeros(int(1.0 * SR))
+        for k, f in enumerate([1568, 2093, 2637, 3136]):
+            st = int(k * 0.06 * SR); n = len(out) - st; t = np.arange(n) / SR
+            out[st:] += 0.09 * np.sin(2*np.pi*f*t) * _env(n, 0.002, 0.2)
+        return out
     if kind in ('whoosh', 'send'):
         dur = 0.45 if kind == 'whoosh' else 0.7
         n = int(dur * SR); t = np.arange(n) / SR
@@ -154,8 +160,8 @@ def _musica(dur, bpm=112):
     out[:fi] *= np.linspace(0, 1, fi); out[-fo:] *= np.linspace(1, 0, fo)
     return out
 
-def audio(dur, eventos, ruta):
-    mus = _musica(dur) * 0.8
+def audio(dur, eventos, ruta, musica=None):
+    mus = (musica or _musica)(dur) * 0.8
     fx = np.zeros_like(mus); cache = {}
     for t, k in eventos:
         if k not in cache: cache[k] = _sfx(k)
@@ -169,7 +175,7 @@ def audio(dur, eventos, ruta):
         w.writeframes((st * 32767).astype(np.int16).tobytes())
 
 # ---------------- render ----------------
-def render(escenas, css_extra, dur, destino, js_extra=''):
+def render(escenas, css_extra, dur, destino, js_extra='', musica=None):
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1080, "height": 1920})
         pg.set_content(html(escenas, css_extra, js_extra)); pg.wait_for_timeout(500)
@@ -178,7 +184,7 @@ def render(escenas, css_extra, dur, destino, js_extra=''):
                 pg.evaluate(f'set({t})'); pg.screenshot(path=f'{SCRATCH}/rm_{t}.jpg', type='jpeg', quality=85)
             b.close(); return
         wav = destino[:-4] + '.wav'
-        audio(dur, pg.evaluate('eventos()'), wav)
+        audio(dur, pg.evaluate('eventos()'), wav, musica)
         tmp = destino[:-4] + '.tmp.mp4'
         ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', str(FPS), '-c:v', 'mjpeg', '-i', '-',
                                '-i', wav, '-t', str(dur), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p',
