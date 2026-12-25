@@ -27,7 +27,7 @@ function cartel(t,a,num,txt,oscuro,y=300){ const p=back(seg(t,a+.05,a+.4)); if(p
 // ---------- gancho: primer plano que se abre ----------
 function gancho(t){ const q=eio(seg(t,1.2,2.6)), z=lerp(2.1,1,q);
   g.save(); cam(lerp(330,540,q),lerp(900,960,q),z);
-  exterior(t,'dia'); pared(440,1470,19);
+  reforma(t,34);
   toni(t,{x:300,y:980,dePie:true,s:1,L:[-140,1290],R:[120,1060],pajarita:false,itemF:(x,y)=>phone(x+10,y-40,t<1.0?Math.sin(t*70)*.09:.1,true,.75),
     mouth:t<1.0?'smile':'o',wide:t>1.0?1:0,brow:t>1.0?1.2:0,look:[.6,.3]});
   g.restore();
@@ -36,9 +36,9 @@ function gancho(t){ const q=eio(seg(t,1.2,2.6)), z=lerp(2.1,1,q);
 
 // ---------- fase 1: salón, café y la cámara que se acerca ----------
 function negacion(t){ g.save(); cam(540,1080,lerp(1,1.15,eio(seg(t,3.2,7.6))));
-  room(t,{reloj:.25}); const sip=Math.max(0,Math.sin((t-4.6)*2.0));
+  room(t,{normal:true}); const sip=Math.max(0,Math.sin((t-4.6)*2.0));
   toni(t,{x:540,y:965,L:[-120,lerp(1300,1150,sip)],R:[195,1315],itemL:(x,y)=>taza(x,y-20),mouth:sip>.5?'flat':'smile',squint:.55,look:[-.4,-.4],pajarita:false});
-  table(t); glass(860,1430,t); calendario(200,1450,'ENERO',null,.8,-.06);
+  table(t,{limpia:true});
   g.restore();
   bubble(t,4.8,7.5,180,330,720,'Toni',['Bah, aún queda','un montón…'],[360,90,300]);
   cartel(t,3.2,'1','Negación',true,250); }
@@ -90,7 +90,7 @@ function heroe(t){ g.fillStyle=lin(0,0,0,1920,'#0d1030','#1b2150');g.fillRect(0,
 // ---------- la app ----------
 const ROWS=[['Materiales Sol','459,80 €'],['Ferretería La Tuerca','86,40 €'],['Gasolinera Sol','74,10 €'],['Maderas del Norte','158,75 €'],['Alquiler andamio','363,00 €']];
 function app(t){ dark(); title(t,23.1,26.4,[['Todo el trimestre,'],['a un clic.',GOLD]],250,80);
-  const y0=440,u=eo(seg(t,23.1,23.5)); g.globalAlpha=u; rr(110,y0,860,820,34,'#16161e'); T('4.º trimestre 2026',150,y0+80,38,'#9a90b4','left',600,'Inter');
+  const y0=440,u=eo(seg(t,23.1,23.5)); g.globalAlpha=u; rr(110,y0,860,820,34,'#16161e'); T('Este trimestre',150,y0+80,38,'#9a90b4','left',600,'Inter');
   ROWS.forEach((r,i)=>{const y=y0+120+i*106,p=eo(seg(t,23.3+i*.12,23.6+i*.12));g.globalAlpha=u*p;rr(140,y,800,90,18,'#1e1e2a');T(r[0],175,y+58,38,'#f0ede8','left',600,'Inter');T(r[1],830,y+58,38,'#e0d8cc','right',700,'Inter');check(890,y+45,seg(t,23.5+i*.12,23.75+i*.12))});
   g.globalAlpha=u; const sent=t>25.0,pr=t>24.8&&t<25.05?.95:1; g.save();g.translate(540,y0+720);g.scale(pr,pr);rr(-400,-62,800,124,62,sent?'#7ec47e':GOLD);
   T(sent?'Compartido con tu gestoría':'🔗 Compartir trimestre',sent?26:0,16,42,'#17130a','center',700,'Inter');g.restore(); if(sent)check(190,y0+720,seg(t,25.0,25.25),26);
@@ -99,8 +99,8 @@ function app(t){ dark(); title(t,23.1,26.4,[['Todo el trimestre,'],['a un clic.'
 
 // ---------- remate: fase 6, el bocadillo ----------
 function remate(t){ g.save(); cam(540,1100,lerp(1.25,1.05,eio(seg(t,26.4,27.4))));
-  room(t,{reloj:.4}); toni(t,{x:540,y:965,L:[-190,1315],R:[150,1180],itemF:(x,y)=>bocadillo(x+40,y+30,t,.55,0),mouth:t>27.2?'chew':'smile',cheeks:t>27.2?.4:0,squint:.5,pajarita:false});
-  table(t); g.restore();
+  room(t,{normal:true}); toni(t,{x:540,y:965,L:[-190,1315],R:[150,1180],itemF:(x,y)=>bocadillo(x+40,y+30,t,.55,0),mouth:t>27.2?'chew':'smile',cheeks:t>27.2?.4:0,squint:.5,pajarita:false});
+  table(t,{limpia:true}); g.restore();
   title(t,26.6,28.4,[['Fase 6:'],['el bocadillo.',GOLD]],260,90); }
 
 // ---------- cierre ----------
