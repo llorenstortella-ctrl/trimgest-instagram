@@ -1,7 +1,7 @@
 """Banda sonora de «Las 5 fases del autónomo». Tiempos a juego con fases.js. Todo sintetizado con sonido.py."""
 from sonido import *
-DUR = 31.0
-CUTS = [3.2, 7.6, 12.0, 16.2, 20.6, 23.0, 26.2]
+DUR = 32.0
+CUTS = [3.2, 7.6, 12.0, 16.2, 20.6, 23.0, 26.4, 28.4]
 FASES = [3.2, 7.6, 12.0, 16.2, 20.6]
 
 def audio(path):
@@ -42,7 +42,7 @@ def audio(path):
     # fase 5 + app + cierre: groove con glockenspiel
     tema = [76, 79, 81, 79, 76, 74, 72, 74]
     k = 0; t0 = 20.65
-    while t0 + k * b < 30.0:
+    while t0 + k * b < 31.0:
         tq = t0 + k * b; c = [48, 45, 41, 43][(k // 8) % 4]
         add(mus, tone(hz(c - 12 if k % 2 else c - 5), .3, .17, ((1, 1), (2, .4)), .004, .12), tq)
         if k % 2 == 0: add(mus, kick(), tq)
@@ -50,7 +50,7 @@ def audio(path):
         add(mus, hat(k), tq + b / 2)
         if k % 2 == 0: add(mus, glk(tema[(k // 2) % 8], .085), tq)
         k += 1
-    for m in (60, 64, 67, 72, 76): add(mus, glk(m + 12, .09), 30.0)
+    for m in (60, 64, 67, 72, 76): add(mus, glk(m + 12, .09), 31.0)
     # ---------- efectos ----------
     add(fx, vibra(), .1); add(fx, vibra(), .45); add(fx, pop(), .15)
     add(fx, boing(), 1.65)
@@ -59,14 +59,20 @@ def audio(path):
         add(fx, pop(), t0 + .1)
     add(fx, pop(), 4.6)
     for k in range(2): add(fx, noise(.25, .05, 200, 1200, 70 + k, lambda n: env(n, .02, .08)), 5.2 + k * 1.4)   # sorbo de café
-    add(fx, sweep(300, 120, .3, .2), 8.0)                                                                       # puertas de la furgo
-    for i in range(14): add(fx, noise(.08, .08, 1500, 7000, 40 + i, lambda n: env(n, .001, .02)), 8.7 + i * .18)  # papeles
+    add(fx, sweep(300, 120, .3, .2), 9.05)
+    for k in range(6): add(fx, tone(180, .06, .18, ((1, 1), (2, .3)), .001, .02), 7.8 + k * .22)   # pasos                                                                       # puertas de la furgo
+    for i in range(22): add(fx, noise(.08, .08, 1500, 7000, 40 + i, lambda n: env(n, .001, .02)), 9.3 + i * .09)
+    add(fx, boing(), 9.32)  # papeles
     for k in range(26): add(fx, noise(.07, .07, 1500, 7000, 80 + k, lambda n: env(n, .001, .02)), 12.2 + k * .054)
-    add(fx, sweep(400, 1300, .2, .14), 13.0); add(fx, boing(), 13.05)
-    add(fx, pop(), 17.0); add(fx, pop(), 18.6); add(fx, tone(95, .35, .5, ((1, 1), (1.5, .4)), .001, .12), 18.62)  # «No.»
+    add(fx, sweep(400, 1300, .2, .14), 12.8); add(fx, boing(), 12.85)
+    for t0 in (16.9, 17.8, 18.6, 19.4): add(fx, glk(88 if t0 in (16.9, 18.6) else 81, .07), t0)
+    for t0 in (17.82, 19.42): add(fx, tone(95, .35, .45, ((1, 1), (1.5, .4)), .001, .12), t0)  # «No.» / «Tampoco.»
     add(fx, sweep(1700, 500, .38, .14), 21.0); add(fx, tone(110, .3, .6, ((1, 1), (1.5, .4)), .001, .09), 21.45); add(fx, glk(96, .07), 21.65)
     for i in range(5): add(fx, glk(84 + [0, 2, 4, 5, 7][i], .07), 23.5 + i * .12)
     add(fx, tone(900, .05, .2, ((1, 1),), .001, .015), 24.85); add(fx, whoosh(), 25.0); add(fx, glk(91, .08), 25.05)
-    for k in range(6): add(fx, petardo(k) * .6, 26.8 + k * .6)
+    for k in range(6): add(fx, petardo(k) * .6, 29.0 + k * .55)
+    add(fx, pop(), 26.6); add(fx, boing(), 26.65)
+    for k in range(4): add(fx, noise(.12, .09, 300, 2500, 120 + k, lambda n: env(n, .005, .05)), 27.3 + k * .28)   # ñam ñam
+    add(fx, pop(), 1.85)
     for t0 in CUTS: add(fx, whoosh() * .6, t0 - .18)
     guardar(path, mus * .9 + fx, 1.0)
