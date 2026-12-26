@@ -9,7 +9,7 @@ sys.path.insert(0, '/home/claude/trimgest-instagram/plantilla')
 import reel_motor as M
 
 W, H, FPS = 1080, 1920, 30
-INTRO, OUTRO = 3.4, 5.4
+INTRO, OUTRO = 3.3, 5.4
 FIN_CRONO = None        # segundos reales de la grabación
 SCR_W = 760; SX, SY = 160, 300     # pantalla del móvil
 GOLD, CREAM, GREEN, INK = (232, 200, 122), (224, 216, 204), (126, 196, 126), (15, 15, 19)
@@ -115,11 +115,13 @@ def montar(cap, destino=None, revisar=None):
 
     # ---------- intro y cierre con el motor ----------
     seg_fin = int(T_PANT)
-    INTRO_HTML = f'''<div class="sc" data-a="0" data-b="{INTRO}">
-      <div data-in="0.05" data-fx="pop" data-sfx="chime" style="background:#f3efe7;color:#2a2a33;border-radius:30px;padding:30px 36px;box-shadow:0 20px 50px #000a;display:flex;gap:26px;align-items:center">
-        <div style="font-size:84px">📧</div><div><div style="font-size:38px;font-weight:700">Materiales Sol</div><div style="font-size:36px;color:#55505e">Le adjuntamos la factura de octubre 📎</div></div></div>
-      <h1 data-in="1.2" data-fx="pop" data-sfx="thud" style="font-size:96px;margin-top:70px">¿Y ahora la <span>descargas, la guardas…?</span></h1>
-      <div data-in="2.1" data-fx="up" data-sfx="none" style="font-size:46px;color:#9a90b4;margin-top:24px">No. Mira. Pantallas reales de TrimGest 👇</div></div>'''
+    JS_INTRO = "window.extra=function(t){ const c=document.getElementById('cnt'); if(c) c.textContent=Math.round(1+246*cl((t-1.1)/1.0)); };"
+    INTRO_HTML = f'''<div class="sc" data-a="0" data-b="1.0" style="align-items:center;text-align:center;background:#c0392b;left:-90px;right:-90px;top:-200px;bottom:-200px">
+      <div data-in="0.0" data-fx="stamp" data-sfx="thud" style="font-size:300px;font-weight:900;color:#fff;letter-spacing:-8px">PARA.</div></div>
+      <div class="sc" data-a="1.0" data-b="{INTRO}" style="align-items:center;text-align:center">
+      <div data-in="1.0" data-fx="stamp" data-sfx="none" style="position:relative;font-size:200px">📧<div id="cnt" style="position:absolute;top:0;right:-120px;min-width:150px;height:150px;padding:0 24px;border-radius:80px;background:#e0574a;color:#fff;font-size:76px;font-weight:800;display:flex;align-items:center;justify-content:center">1</div></div>
+      <h1 class="ww" style="font-size:92px;margin-top:50px">Si todavía descargas las facturas del correo <span>una a una…</span></h1>
+      <div data-in="2.6" data-fx="up" data-sfx="whoosh" style="font-size:52px;color:#e8c87a;margin-top:30px;font-weight:700">mira esto 👇</div></div>'''
     OUTRO_HTML = f'''<div class="sc" data-a="0" data-b="2.4" style="align-items:center;text-align:center">
       <h1 data-in="0.05" data-fx="pop" data-sfx="thud" style="font-size:104px">Reenvía <span>y olvídate.</span></h1>
       <h1 data-in="0.6" data-fx="up" data-sfx="none" style="font-size:62px;margin-top:30px;color:#e0d8cc">La IA la lee y la guarda<br>en su trimestre.</h1></div>
@@ -131,17 +133,17 @@ def montar(cap, destino=None, revisar=None):
     if revisar:
         for tt in revisar:
             cuadro(tt).save(f'{SCRATCH}/email_real_{tt}.jpg', quality=85)
-        M.render(INTRO_HTML, '', INTRO, [INTRO - .3]); M.render(OUTRO_HTML, '', OUTRO, [1.5, 4.8])
+        M.render(INTRO_HTML, '', INTRO, [0.3, 1.6, INTRO - .3], JS_INTRO); M.render(OUTRO_HTML, '', OUTRO, [1.5, 4.8])
         return
     tmp = destino[:-4]
-    M.render(INTRO_HTML, '', INTRO, tmp + '_a.mp4'); M.render(OUTRO_HTML, '', OUTRO, tmp + '_c.mp4')
+    M.render(INTRO_HTML, '', INTRO, tmp + '_a.mp4', JS_INTRO); M.render(OUTRO_HTML, '', OUTRO, tmp + '_c.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', tmp + '_b.mp4'], stdin=subprocess.PIPE)
     for i in range(int(T_PANT * FPS)):
         ff.stdin.write(cuadro(i / FPS).tobytes())
     ff.stdin.close(); ff.wait()
     # audio: música + efectos a lo largo de todo
-    ev = [(0.05, 'chime'), (1.2, 'thud'), (INTRO - .12, 'whoosh')]
+    ev = [(0.0, 'thud'), (0.02, 'whoosh'), (1.0, 'pop')] + [(1.1 + i * 0.07, 'pop') for i in range(12)] + [(2.6, 'whoosh'), (INTRO - .12, 'whoosh')]
     for a, b, f, _ in tabla:
         s = f.get('sfx')
         if s == 'tic': ev.append((INTRO + a, 'pop'))
