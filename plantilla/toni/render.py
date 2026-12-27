@@ -6,13 +6,22 @@ import sys, os, base64, subprocess, importlib
 from playwright.sync_api import sync_playwright
 AQUI = os.path.dirname(os.path.abspath(__file__)); FPS = 30
 sys.path[:0] = [AQUI, os.path.join(AQUI, 'capitulos')]
+def pantallas(cap):
+    """Si existe capitulos/NOMBRE_pantallas/, sus JPG/PNG quedan en window.PANT['archivo'] (Image ya cargada)."""
+    d = os.path.join(AQUI, 'capitulos', cap + '_pantallas')
+    if not os.path.isdir(d): return ''
+    fs = sorted(f for f in os.listdir(d) if f.lower().endswith(('.jpg', '.jpeg', '.png')))
+    datos = {f: 'data:image/' + ('png' if f.lower().endswith('png') else 'jpeg') + ';base64,' + base64.b64encode(open(os.path.join(d, f), 'rb').read()).decode() for f in fs}
+    import json as _j
+    return 'window.PANT={};window.LISTO=Promise.all(Object.entries(' + _j.dumps(datos) + ').map(([k,v])=>new Promise(r=>{const i=new Image();i.onload=()=>{window.PANT[k]=i;r()};i.src=v})));\n'
 def pagina(cap):
-    js = '\n'.join(open(os.path.join(AQUI, f), encoding='utf-8').read() for f in ('motor.js', 'escenarios.js', 'toni.js', f'capitulos/{cap}.js'))
+    js = pantallas(cap) + '\n'.join(open(os.path.join(AQUI, f), encoding='utf-8').read() for f in ('motor.js', 'escenarios.js', 'toni.js', f'capitulos/{cap}.js'))
     return '<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#000}canvas{display:block}</style><canvas id="c" width="1080" height="1920"></canvas><script>' + js + '</script>'
 def abrir(p, cap):
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 1080, 'height': 1920}); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e))); pg.set_content(pagina(cap))
     pg.evaluate("Promise.all(['600 40px Poppins','700 40px Poppins','500 40px Inter','600 40px Inter','700 40px Inter'].map(f=>document.fonts.load(f)))")
+    pg.evaluate("window.LISTO || null")
     if errs: raise SystemExit(errs)
     return b, pg
 def frame(pg, t): return base64.b64decode(pg.evaluate(f"draw({t}),c.toDataURL('image/jpeg',.94)").split(',')[1])
