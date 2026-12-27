@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}#gl{position:absolute;left:-99999px}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<canvas id="out"></canvas>
+<script type="module">
+// «Lo que pasa dentro de TrimGest cuando subes una factura»: 3D realista en macro (three.js, render determinista por tiempo).
+// window.set(t) dibuja el fotograma t en #out (WebGL + rótulos palabra a palabra). La factura y los datos son DE EJEMPLO.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const Q = new URLSearchParams(location.search); const RW = +(Q.get('w') || 720), RH = Math.round(RW * 16 / 9);
+const OW = 1080, OH = 1920; const DUR = 27;
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, p) => a + (b - a) * p, seg = (t, a, b) => cl((t - a) / (b - a));
+const eio = x => { x = cl(x); return x * x * (3 - 2 * x); }, eo = x => 1 - Math.pow(1 - cl(x), 3);
+const back = x => { x = cl(x); const k = 1.7; return 1 + (k + 1) * Math.pow(x - 1, 3) + k * Math.pow(x - 1, 2); };
+const rnd = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+const GOLD = '#e8c87a';
+
+// ---------- renderer ----------
+const glc = document.createElement('canvas'); glc.id = 'gl'; document.body.appendChild(glc);
+const R = new THREE.WebGLRenderer({ canvas: glc, antialias: true, preserveDrawingBuffer: true });
+R.setPixelRatio(1); R.setSize(RW, RH, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .9;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.outputColorSpace = THREE.SRGBColorSpace;
+const S = new THREE.Scene(); S.background = new THREE.Color('#0b0a0d'); S.fog = new THREE.Fog('#0b0a0d', 9, 22);
+const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .04).texture; S.environmentIntensity = .22;
+const CAM = new THREE.PerspectiveCamera(32, RW / RH, .01, 60);
+
+// luces
+const key = new THREE.SpotLight('#ffd9a8', 16, 0, .6, .75, 1.6); key.position.set(-2.6, 5.2, 2.4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -.0004; key.shadow.radius = 6; S.add(key); S.add(key.target);
+const rim = new THREE.DirectionalLight('#9fb4ff', .45); rim.position.set(3, 2.2, -3.5); S.add(rim);
+S.add(new THREE.AmbientLight('#2a2230', .5));
+const luzLogo = new THREE.PointLight('#fff1d6', 0, 14, 1.5); luzLogo.position.set(-1.5, 4.2, 4.5); S.add(luzLogo);
+
+// ---------- texturas dibujadas ----------
+const TEXS = [];
+function lienzo(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const tx = new THREE.CanvasTexture(c); TEXS.push(() => { const g = c.getContext('2d'); g.clearRect(0, 0, w, h); f(g, w, h); tx.needsUpdate = true; }); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; return tx; }
+// mesa: madera oscura
+const texMesa = lienzo(1024, 1024, (g, w, h) => { g.fillStyle = '#2a1d16'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) { const y = rnd(i) * h; g.strokeStyle = `rgba(${60 + rnd(i + 1) * 40},${38 + rnd(i + 2) * 22},${26 + rnd(i + 3) * 14},${.25 + rnd(i + 4) * .35})`; g.lineWidth = 1 + rnd(i + 5) * 5;
+    g.beginPath(); for (let x = 0; x <= w; x += 16) { const yy = y + Math.sin(x * .004 + i) * 10 + Math.sin(x * .02 + i * 3) * 2; x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); } });
+texMesa.wrapS = texMesa.wrapT = THREE.RepeatWrapping; texMesa.repeat.set(3, 3);
+// factura de ejemplo (A4: 1240x1754) — posiciones de los datos en píxeles, para que las fichas salgan de su sitio
+const FW = 1240, FH = 1754, DATOS = [
+  { k: 'Proveedor', v: 'Materiales Sol', px: [110, 210] },
+  { k: 'Fecha', v: '03/10/2026', px: [860, 430] },
+  { k: 'Base', v: '380,00 €', px: [900, 1330] },
+  { k: 'IVA 21 %', v: '79,80 €', px: [900, 1410] },
+  { k: 'Total', v: '459,80 €', px: [900, 1520] } ];
+const texFactura = lienzo(FW, FH, (g, w, h) => {
+  g.fillStyle = '#e9e3d6'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(120,100,70,${rnd(i) * .05})`; g.fillRect(rnd(i + 1) * w, rnd(i + 2) * h, 1 + rnd(i + 3) * 2, 1 + rnd(i + 3) * 2); }
+  const T = (s, x, y, sz, col = '#1d1b22', wt = 600, al = 'left') => { g.font = `${wt} ${sz}px Inter`; g.fillStyle = col; g.textAlign = al; g.fillText(s, x, y); };
+  g.fillStyle = '#c9373b'; g.fillRect(110, 120, 70, 70); T('Materiales Sol', 200, 175, 64, '#1d1b22', 800);
+  T('Materiales Sol S.L. (ejemplo) · CIF B00000001', 110, 250, 26, '#6b6573', 500); T('C/ Ejemplo 12 · 07000 Palma', 110, 290, 26, '#6b6573', 500);
+  T('FACTURA', 1130, 180, 74, '#1d1b22', 900, 'right'); T('Nº F-1021', 1130, 240, 32, '#6b6573', 600, 'right');
+  g.fillStyle = '#ebe5d8'; g.fillRect(110, 370, 1020, 120); T('Cliente: Reformas Ejemplo', 140, 440, 30, '#1d1b22', 600); T('Fecha', 860, 410, 24, '#6b6573', 600); T('03/10/2026', 860, 455, 34, '#1d1b22', 700);
+  T('Concepto', 110, 590, 26, '#6b6573', 700); T('Cant.', 760, 590, 26, '#6b6573', 700); T('Importe', 1130, 590, 26, '#6b6573', 700, 'right');
+  g.fillStyle = '#d8d0c0'; g.fillRect(110, 610, 1020, 3);
+  [['Saco de cemento 25 kg', '10', '62,00'], ['Arena lavada (m³)', '2', '96,00'], ['Ladrillo hueco doble', '400', '148,00'], ['Mortero cola gris 25 kg', '6', '42,00'], ['Portes', '1', '32,00']].forEach((r, i) => {
+    const y = 680 + i * 90; T(r[0], 110, y, 32, '#2a2730', 500); T(r[1], 760, y, 32, '#2a2730', 500); T(r[2] + ' €', 1130, y, 32, '#2a2730', 600, 'right'); g.fillStyle = '#ece6da'; g.fillRect(110, y + 30, 1020, 2); });
+  T('Base imponible', 620, 1355, 32, '#6b6573', 600); T('380,00 €', 1130, 1355, 36, '#1d1b22', 700, 'right');
+  T('IVA 21 %', 620, 1435, 32, '#6b6573', 600); T('79,80 €', 1130, 1435, 36, '#1d1b22', 700, 'right');
+  g.fillStyle = '#1d1b22'; g.fillRect(600, 1480, 530, 4); T('TOTAL', 620, 1550, 40, '#1d1b22', 900); T('459,80 €', 1130, 1550, 52, '#1d1b22', 900, 'right');
+  T('Forma de pago: transferencia', 110, 1680, 24, '#8a8494', 500); });
+
+// ---------- objetos ----------
+const mesa = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: texMesa, roughness: .78, metalness: 0, envMapIntensity: .25 }));
+mesa.rotation.x = -Math.PI / 2; mesa.receiveShadow = true; S.add(mesa);
+const PW = 2.1, PH = PW * FH / FW;
+const papGeo = new THREE.PlaneGeometry(PW, PH, 60, 84); const pos0 = papGeo.attributes.position.array.slice();
+const texFibra = lienzo(1024, 1024, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26000; i++) { const v = 90 + rnd(i) * 90; g.strokeStyle = `rgba(${v},${v},${v},.35)`; g.lineWidth = 1; const x = rnd(i + 1) * w, y = rnd(i + 2) * h, a = rnd(i + 3) * 6.3, l = 3 + rnd(i + 4) * 14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
+texFibra.colorSpace = THREE.NoColorSpace; texFibra.wrapS = texFibra.wrapT = THREE.RepeatWrapping; texFibra.repeat.set(2, 3);
+const papel = new THREE.Mesh(papGeo, new THREE.MeshPhysicalMaterial({ map: texFactura, bumpMap: texFibra, bumpScale: 1.2, roughness: .82, sheen: .5, sheenColor: new THREE.Color('#fff8e8'), side: THREE.DoubleSide }));
+papel.rotation.x = -Math.PI / 2; papel.rotation.z = .12; papel.position.set(0, .004, 0); papel.castShadow = false; papel.receiveShadow = true; S.add(papel);
+function curvaPapel(t) { const a = papGeo.attributes.position; for (let i = 0; i < a.count; i++) { const x = pos0[i * 3], y = pos0[i * 3 + 1];
+  const z = .006 + .006 * Math.sin(y * 2.2 + x * 1.3) + .03 * Math.pow(Math.max(0, (x - PW * .42) / (PW * .08)), 2) * .25;
+  a.setZ(i, z); } a.needsUpdate = true; papGeo.computeVertexNormals(); }
+curvaPapel(0);
+// píxel de la factura → posición en el mundo (encima del papel)
+function enPapel(px, py, alto = .02) { const v = new THREE.Vector3((px / FW - .5) * PW, (.5 - py / FH) * PH, alto); return papel.localToWorld(v); }
+
+// haz de escaneo
+const haz = new THREE.Mesh(new THREE.PlaneGeometry(PW * 1.25, .035), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+const halo = new THREE.Mesh(new THREE.PlaneGeometry(PW * 1.25, .5), new THREE.MeshBasicMaterial({ color: '#ffb84a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+  map: lienzo(8, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(.5, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }) }));
+papel.add(haz); papel.add(halo);
+const luzHaz = new THREE.PointLight('#ffc46a', 0, 1.6, 2); papel.add(luzHaz);
+
+// fichas de datos
+const fichas = DATOS.map((d, i) => {
+  const grupo = new THREE.Group();
+  const cuerpo = new THREE.Mesh(new RoundedBoxGeometry(1.15, .34, .06, 4, .05), new THREE.MeshPhysicalMaterial({ color: '#141318', roughness: .25, metalness: .35, clearcoat: 1, clearcoatRoughness: .15 }));
+  cuerpo.castShadow = true; grupo.add(cuerpo);
+  const borde = new THREE.Mesh(new RoundedBoxGeometry(1.18, .37, .04, 4, .05), new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: .0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  borde.position.z = -.012; grupo.add(borde);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .325), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: lienzo(704, 208, (g, w, h) => {
+    g.font = '600 46px Inter'; g.fillStyle = '#b7aec4'; g.textAlign = 'left'; g.fillText(d.k, 34, 78);
+    g.font = '800 70px Inter'; g.fillStyle = GOLD; g.fillText(d.v, 34, 166); }) }));
+  lab.position.z = .032; grupo.add(lab);
+  grupo.userData = { d, i, borde, lab }; grupo.visible = false; S.add(grupo); return grupo; });
+
+// móvil con pantallas reales
+const cargar = src => new Promise(r => new THREE.TextureLoader().load(src, tx => { tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; r(tx); }));
+const MW = 1.56, MH = 2.95;
+const movil = new THREE.Group();
+const carcasa = new THREE.Mesh(new RoundedBoxGeometry(MW, MH, .16, 6, .2), new THREE.MeshPhysicalMaterial({ color: '#17171d', roughness: .3, metalness: .8, clearcoat: 1 }));
+carcasa.castShadow = true; movil.add(carcasa);
+const pantMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(MW - .14, MH - .16), pantMat); pantalla.position.z = .081; movil.add(pantalla);
+const isla = new THREE.Mesh(new RoundedBoxGeometry(.42, .1, .01, 3, .05), new THREE.MeshBasicMaterial({ color: '#050506' })); isla.position.set(0, MH / 2 - .17, .087); movil.add(isla);
+movil.visible = false; S.add(movil);
+let PANT = {};
+// logo: cuatro cuadrados redondeados (uno relleno en dorado)
+const logo = new THREE.Group(); const oro = new THREE.MeshPhysicalMaterial({ color: GOLD, metalness: 1, roughness: .22, clearcoat: 1 });
+const negro = new THREE.MeshPhysicalMaterial({ color: '#2b2934', metalness: .5, roughness: .28, clearcoat: 1 });
+[[-1, 1, 1], [1, 1, 0], [-1, -1, 0], [1, -1, 0]].forEach(([x, y, f], i) => { const m = new THREE.Mesh(new RoundedBoxGeometry(.9, .9, .22, 5, .2), f ? oro : negro); m.position.set(x * .52, y * .52, 0);
+  if (!f) { const marco = new THREE.Mesh(new RoundedBoxGeometry(.9, .9, .2, 5, .2), oro); marco.scale.set(1.2, 1.2, .9); marco.position.z = -.02; m.add(marco); m.material = negro; m.scale.set(.86, .86, 1.1); }
+  m.userData.i = i; m.castShadow = true; logo.add(m); });
+logo.visible = false; S.add(logo);
+
+// motas de polvo en la luz
+const NM = 260, motasGeo = new THREE.BufferGeometry(); const mp = new Float32Array(NM * 3); motasGeo.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+const motas = new THREE.Points(motasGeo, new THREE.PointsMaterial({ color: '#ffe0b0', size: .012, transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending })); S.add(motas);
+function polvo(t) { for (let i = 0; i < NM; i++) { mp[i * 3] = (rnd(i) - .5) * 5 + Math.sin(t * .2 + i) * .1; mp[i * 3 + 1] = .2 + rnd(i + 9) * 2.6 + Math.sin(t * .3 + i * 2) * .08; mp[i * 3 + 2] = (rnd(i + 17) - .5) * 5; } motasGeo.attributes.position.needsUpdate = true; }
+
+// ---------- postproceso ----------
+const comp = new EffectComposer(R); comp.setPixelRatio(1); comp.setSize(RW, RH);
+comp.addPass(new RenderPass(S, CAM));
+const bokeh = new BokehPass(S, CAM, { focus: 3, aperture: .002, maxblur: .008 }); comp.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(RW, RH), .35, .5, .92); comp.addPass(bloom);
+comp.addPass(new OutputPass());
+
+// ---------- rótulos palabra a palabra (2D encima) ----------
+const out = document.getElementById('out'); out.width = OW; out.height = OH; const o = out.getContext('2d');
+// [inicio, fin, texto, palabras resaltadas]
+const ROT = [
+  [0.2, 3.5, 'Esto pasa cuando subes una factura a TrimGest 👇', ['factura', 'TrimGest']],
+  [3.7, 7.2, 'La IA la lee de arriba abajo…', ['IA']],
+  [7.4, 9.0, 'y saca lo importante:', ['importante:']],
+  [9.0, 14.3, 'proveedor, fecha, base, IVA y total.', ['proveedor,', 'fecha,', 'base,', 'IVA', 'total.']],
+  [14.5, 18.9, 'Todo a su trimestre, sin teclear nada.', ['trimestre,', 'nada.']],
+  [19.1, 22.9, 'Y tu gestoría lo recibe con un enlace.', ['enlace.']],
+];
+// momento en que se resalta cada palabra especial del rótulo 4 (va a juego con las fichas)
+const TFICHA = [7.7, 9.0, 10.3, 11.6, 12.9];
+function rotulos(t) {
+  ROT.forEach(([a, b, txt, hi], ri) => { if (t < a || t > b) return; const out_ = 1 - seg(t, b - .2, b);
+    const ws = txt.split(' '); o.font = '800 70px Poppins, "Noto Color Emoji"'; const sp = o.measureText(' ').width + 18;
+    // partir en líneas de ancho máximo 900
+    const lines = [[]]; let wl = 0; ws.forEach(w => { const ww = o.measureText(w).width; if (wl + ww > 900 && lines[lines.length - 1].length) { lines.push([]); wl = 0; } lines[lines.length - 1].push(w); wl += ww + sp; });
+    let k = 0;
+    lines.forEach((L, li) => { const W = L.map(w => o.measureText(w).width); let x = 540 - (W.reduce((p, q) => p + q, 0) + sp * (L.length - 1)) / 2; const y = 300 + li * 96;
+      L.forEach((w, j) => { let t0 = a + k * .16; const hiIdx = hi.indexOf(w);
+        if (ri === 3 && hiIdx >= 0) t0 = TFICHA[hiIdx] - .1; else if (ri === 3) t0 = TFICHA[Math.min(4, hiIdx < 0 ? 4 : hiIdx)] - .1;
+        const p = seg(t, t0, t0 + .22); k++; if (p <= 0) { x += W[j] + sp; return; }
+        o.save(); o.globalAlpha = cl(p * 2) * out_; o.translate(x + W[j] / 2, y + (1 - eo(p)) * 22);
+        if (hiIdx >= 0) { const s = back(seg(t, t0, t0 + .35)); o.save(); o.scale(s, s); o.fillStyle = GOLD; o.beginPath(); o.roundRect(-W[j] / 2 - 10, -60, W[j] + 20, 80, 12); o.fill(); o.restore(); o.fillStyle = '#17130a'; }
+        else { o.shadowColor = 'rgba(0,0,0,.6)'; o.shadowBlur = 18; o.fillStyle = '#fff'; }
+        o.textAlign = 'center'; o.font = '800 70px Poppins, "Noto Color Emoji"'; o.fillText(w, 0, 0); o.restore(); x += W[j] + sp; }); }); });
+  // cierre
+  if (t > 23.3) { const p = eo(seg(t, 23.9, 24.5)); o.save(); o.globalAlpha = p; o.textAlign = 'center';
+    o.font = '800 104px Poppins'; const w1 = o.measureText('trim').width, w2 = o.measureText('gest.es').width, x0 = 540 - (w1 + w2) / 2; o.textAlign = 'left'; o.fillStyle = '#f0ede8'; o.fillText('trim', x0, 1330); o.fillStyle = GOLD; o.fillText('gest.es', x0 + w1, 1330); o.textAlign = 'center';
+    const q = eo(seg(t, 24.5, 25.0)); o.globalAlpha = q; o.strokeStyle = '#7ec47e'; o.lineWidth = 4; o.beginPath(); o.roundRect(300, 1390, 480, 92, 46); o.stroke();
+    o.font = '700 42px Poppins'; o.fillStyle = '#7ec47e'; o.fillText('Pruébalo gratis', 540, 1450); o.restore(); }
+  // viñeta
+  const v = o.createRadialGradient(540, 960, 500, 540, 960, 1250); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.55)'); o.fillStyle = v; o.fillRect(0, 0, OW, OH);
+}
+
+// ---------- la película ----------
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function camara(p, mira, foco) { CAM.position.copy(p); CAM.lookAt(mira); bokeh.uniforms.focus.value = foco ?? p.distanceTo(mira); }
+window.set = function (t) {
+  polvo(t); curvaPapel(t);
+  const blanco = 1 - seg(t, 0, .5);
+  // --- cámara por planos ---
+  if (t < 3.7) { const q = eio(seg(t, 0, 3.7)); const a = enPapel(lerp(120, 760, q), 190, 0); camara(V(a.x - .05, .11 + q * .05, a.z + .42), V(a.x + .25, 0, a.z - .1), .45); bokeh.uniforms.aperture.value = .012; }
+  else if (t < 7.4) { const q = eio(seg(t, 3.7, 7.4)); camara(V(lerp(-.9, -.35, q), lerp(1.2, 3.3, q), lerp(1.6, 2.4, q)), V(0, 0, lerp(-.3, 0, q))); bokeh.uniforms.aperture.value = lerp(.008, .0025, q); }
+  else if (t < 14.5) { const q = seg(t, 7.4, 14.5), an = lerp(-.55, .35, eio(q)); camara(V(Math.sin(an) * 6.6, lerp(3.6, 2.8, q), Math.cos(an) * 6.6), V(0, 1.05, 0)); bokeh.uniforms.aperture.value = .003; }
+  else if (t < 19.1) { const q = eio(seg(t, 14.5, 19.1)); camara(V(lerp(2.4, 1.0, q), lerp(2.9, 2.2, q), lerp(10.0, 9.0, q)), V(.1, lerp(1.0, 1.2, q), .3)); bokeh.uniforms.aperture.value = .003; }
+  else if (t < 23.2) { const q = eio(seg(t, 19.1, 23.2)); const mp_ = movil.position; camara(V(mp_.x + lerp(.8, .1, q), mp_.y + lerp(.6, .4, q), mp_.z + lerp(8.6, 6.4, q)), V(mp_.x, mp_.y + lerp(-.1, .2, q), mp_.z)); bokeh.uniforms.aperture.value = .003; }
+  else { const q = eio(seg(t, 23.2, 27)); camara(V(Math.sin(q * .4 - .2) * 6, 2.3, Math.cos(q * .4 - .2) * 6), V(0, 2.0, 0)); bokeh.uniforms.aperture.value = .002; }
+
+  // --- haz de escaneo (5.0 → 7.4) ---
+  let sp_ = seg(t, 4.6, 7.4), on = t > 4.5 && t < 7.6 ? Math.sin(Math.PI * seg(t, 4.5, 7.6)) : 0;
+  let yh = lerp(PH * .5, -PH * .5, eio(sp_));
+  if (t < 3.7) { on = Math.sin(Math.PI * seg(t, .3, 3.6)); yh = lerp(PH * .52, PH * .28, seg(t, .3, 3.6)); } [haz, halo, luzHaz].forEach(m => m.position.set(0, yh, .02));
+  haz.material.opacity = on; halo.material.opacity = on * .35; luzHaz.intensity = on * (t < 3.7 ? .35 : 1.4);
+
+  // --- fichas: salen del papel, suben y se ponen de cara a la cámara; luego vuelan al móvil ---
+  const mPos = V(.15, 1.25, .55);
+  fichas.forEach((f, i) => { const t0 = TFICHA[i], d = f.userData.d; const p = seg(t, t0, t0 + .9), pe = back(p);
+    f.visible = t > t0 && t < 17.2; if (!f.visible) return;
+    const base = enPapel(d.px[0] + 300, d.px[1] - 10, .03); const alto = V((i % 2 ? .12 : -.12), 2.0 - i * .43, .3);
+    const pos = base.clone().lerp(alto, pe);
+    const vuela = eio(seg(t, 14.9 + i * .22, 15.7 + i * .22)); const dest = mPos.clone().add(V(0, .9 - i * .45, .2));
+    pos.lerp(dest, vuela);
+    f.position.copy(pos);
+    // orientación: tumbada en el papel → mirando a la cámara
+    const tumb = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, .12));
+    const cara = new THREE.Quaternion(); const m = new THREE.Matrix4().lookAt(CAM.position, f.position, V(0, 1, 0)); cara.setFromRotationMatrix(m);
+    f.quaternion.copy(tumb).slerp(cara, eo(p)); f.rotateY(Math.sin(t * 1.3 + i) * .06 * (1 - vuela));
+    const s = lerp(.7, 1, eo(p)) * (1 - vuela * .85); f.scale.setScalar(s);
+    f.userData.borde.material.opacity = (1 - seg(t, t0 + .3, t0 + 1.3)) * .9 + vuela * .6;
+    f.userData.lab.material.opacity = cl(p * 3) * (1 - seg(vuela, .85, 1)); });
+
+  // --- móvil: entra en 14.0, pantalla con capturas reales ---
+  const me = eo(seg(t, 13.9, 15.0)); movil.visible = t > 13.9 && t < 23.4;
+  movil.position.copy(V(lerp(2.6, .15, me), lerp(.5, 1.25, me), lerp(1.2, .55, me)));
+  movil.rotation.set(lerp(-.6, -.18, me), lerp(-.7, -.12, me) + Math.sin(t * .7) * .03, lerp(.3, .04, me));
+  const scr = t < 16.4 ? PANT.vacia : t < 21.0 ? PANT.lista : PANT.enlace;
+  if (scr && pantMat.map !== scr) { pantMat.map = scr; pantMat.needsUpdate = true; }
+  const flash = Math.exp(-Math.max(0, t - 16.4) * 5) * (t > 16.4 ? 1 : 0); pantMat.color.setScalar(.92 + flash * .6);
+
+  // --- logo final ---
+  logo.visible = t > 23.2; logo.position.set(0, 2.32, 0); logo.scale.setScalar(.75); logo.lookAt(CAM.position);
+  luzLogo.intensity = 40 * seg(t, 23.2, 23.8);
+  logo.children.forEach((m, i) => { const p = back(seg(t, 23.4 + i * .16, 24.0 + i * .16)); m.position.z = (1 - p) * 2.5; m.visible = p > 0; m.rotation.z = (1 - p) * 1.2; });
+  papel.visible = mesa.visible = t < 23.4 || true;
+  if (t > 23.2) { S.fog.near = lerp(9, 2, seg(t, 23.2, 24)); S.fog.far = lerp(22, 7, seg(t, 23.2, 24)); } else { S.fog.near = 9; S.fog.far = 22; }
+
+  comp.render();
+  o.drawImage(glc, 0, 0, OW, OH); rotulos(t);
+  if (blanco > 0) { o.fillStyle = `rgba(0,0,0,${blanco})`; o.fillRect(0, 0, OW, OH); }
+};
+window.DUR = DUR;
+window.LISTO = (async () => { await document.fonts.load('800 66px Poppins'); await document.fonts.load('600 40px Inter'); await document.fonts.load('800 40px Inter');
+  PANT.vacia = await cargar('pantallas/1_vacia.jpg'); PANT.lista = await cargar('pantallas/2_lista.jpg'); PANT.enlace = await cargar('pantallas/3_enlace.jpg');
+  TEXS.forEach(r => r()); return true; })();
+</script></body></html>
